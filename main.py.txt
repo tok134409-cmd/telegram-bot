@@ -1,0 +1,73 @@
+import telebot
+from telebot import types
+import json
+
+# ====== Настройка токена ======
+TOKEN = '8758790501:AAHGYhxnu4B4CrUFGpvvG1pMi9tBRPGyLs4'
+bot = telebot.TeleBot(TOKEN)
+
+# ====== Файл для хранения приветствий ======
+DATA_FILE = 'bot_data.json'
+
+# ====== Загрузка данных ======
+def load_data():
+    try:
+        with open(DATA_FILE, 'r', encoding='utf-8') as f:
+            return json.load(f)
+    except:
+        return {"greetings": ["Приветствие 1", "Приветствие 2", "Приветствие 3", "Приветствие 4", "Приветствие 5"],
+                "admin_id": 0}
+
+def save_data(data):
+    with open(DATA_FILE, 'w', encoding='utf-8') as f:
+        json.dump(data, f, ensure_ascii=False, indent=2)
+
+data = load_data()
+
+# ====== Главный обработчик команд ======
+@bot.message_handler(commands=['start'])
+def start_message(message):
+    if message.from_user.id == data["admin_id"]:
+        show_admin_menu(message)
+    else:
+        show_user_menu(message)
+
+# ====== Меню пользователя ======
+def show_user_menu(message):
+    markup = types.ReplyKeyboardMarkup(resize_keyboard=True)
+    btn_start = types.KeyboardButton("Старт")
+    markup.add(btn_start)
+    bot.send_message(message.chat.id, "Нажми Старт чтобы получить приветствие и ссылки", reply_markup=markup)
+
+# ====== Меню администратора ======
+def show_admin_menu(message):
+    markup = types.ReplyKeyboardMarkup(resize_keyboard=True)
+    markup.add("Изменить приветствия")
+    markup.add("Рассылка")
+    markup.add("Статистика")
+    markup.add("Задержка ответа")
+    bot.send_message(message.chat.id, "Админ-меню", reply_markup=markup)
+
+# ====== Обработка текстовых кнопок ======
+@bot.message_handler(func=lambda message: True)
+def handle_text(message):
+    if message.from_user.id == data["admin_id"]:
+        # Админ
+        if message.text == "Изменить приветствия":
+            bot.send_message(message.chat.id, "Функция редактирования приветствий пока в разработке")
+        elif message.text == "Рассылка":
+            bot.send_message(message.chat.id, "Функция рассылки пока в разработке")
+        elif message.text == "Статистика":
+            bot.send_message(message.chat.id, "Функция статистики пока в разработке")
+        elif message.text == "Задержка ответа":
+            bot.send_message(message.chat.id, "Функция задержки ответа пока в разработке")
+    else:
+        # Пользователь
+        if message.text.lower() == "старт":
+            markup = types.InlineKeyboardMarkup()
+            markup.add(types.InlineKeyboardButton("Канал 1", url="https://t.me/example1"))
+            markup.add(types.InlineKeyboardButton("Канал 2", url="https://t.me/example2"))
+            bot.send_message(message.chat.id, data["greetings"][0], reply_markup=markup)
+
+# ====== Запуск бота ======
+bot.infinity_polling()
